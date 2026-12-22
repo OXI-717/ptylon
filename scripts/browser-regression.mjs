@@ -12,6 +12,16 @@ const INPUT_MARKER = `WC_INPUT_${Date.now()}`;
 const NOTICE_MARKER = `WC_NOTICE_${Date.now()}`;
 const PROJECT_ROOT = process.cwd();
 const PROJECT_ROOT_NAME = basename(PROJECT_ROOT);
+// JSON.stringify alone is not a safe JavaScript literal: these characters keep a special meaning.
+const JS_ESCAPES = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+const jsLiteral = (value) =>
+  JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (char) => JS_ESCAPES[char]);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -527,7 +537,7 @@ async function main() {
     await waitFor(
       cdp,
       page,
-      `Array.from(document.querySelectorAll('[data-session-meta="${activeSessionId}"]')).some((el) => el.textContent.includes(${JSON.stringify(PROJECT_ROOT_NAME)}))`,
+      `Array.from(document.querySelectorAll('[data-session-meta="${activeSessionId}"]')).some((el) => el.textContent.includes(${jsLiteral(PROJECT_ROOT_NAME)}))`,
       'session metadata surfaced',
     );
     report.checks.push('terminal session metadata surfaced in browser');

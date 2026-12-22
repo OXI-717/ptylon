@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { READ_NOFOLLOW, resolvePathWithin } from '@/lib/fs-security';
 import { WORKSPACE_ROOT } from '@/lib/server-config';
 import {
   BUILTIN_RECIPES,
@@ -60,7 +61,10 @@ function normalizeRecipe(input: unknown, index: number): WorkspaceRecipe | null 
 export async function loadUserRecipes() {
   const recipePath = path.join(WORKSPACE_ROOT, '.web-console.json');
   try {
-    const raw = await fs.readFile(recipePath, 'utf8');
+    const raw = await fs.readFile(resolvePathWithin(recipePath, WORKSPACE_ROOT), {
+      encoding: 'utf8',
+      flag: READ_NOFOLLOW,
+    });
     const parsed = JSON.parse(raw);
     const list = Array.isArray(parsed)
       ? parsed

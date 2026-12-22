@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- File APIs, uploads, recipes, and exec state resolve symlinks before checking
+  the allowed root, including the nearest existing parent of a path that does
+  not exist yet. A link that leaves the root, or a dangling link, is refused;
+  this also applies to a `.web-console.json` linked from outside the workspace.
+  Deleting or renaming a link acts on the link, not on its target, and the root
+  itself can no longer be deleted.
+- Login tokens now really expire after seven days. Tokens from older releases
+  carried a millisecond `iat` and never expired; they are rejected, so every
+  user signs in once after the upgrade.
+- Raw SVG files are served with a sandboxing Content-Security-Policy.
+- Updated `next` to 16.4.6, `ws` to 8.23.4, `dompurify` to 3.5.2, and the
+  vulnerable development dependencies; removed the unused `eslint-config-next`.
+- The CI workflow runs with a read-only token.
+
 ## 1.0.0 — 2026-07-13
 
 First stable public release of Ptylon.
