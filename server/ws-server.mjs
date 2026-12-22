@@ -294,7 +294,9 @@ export function startWsServer() {
     }
 
     try {
-      jwt.verify(token, JWT_SECRET);
+      const { iat } = jwt.verify(token, JWT_SECRET);
+      // Reject never-expiring tokens with a millisecond `iat`, as in src/lib/auth.ts.
+      if (typeof iat !== 'number' || iat > Date.now() / 1000 + 60) throw new Error('bad iat');
     } catch {
       send(ws, { type: 'error', data: 'Invalid auth token' });
       ws.close(4001, 'Unauthorized');

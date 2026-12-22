@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 
 const JWT_EXPIRY = '7d';
+const CLOCK_SKEW_SECONDS = 60;
 
 // Plain password — single-user system behind nginx basic_auth
 const AUTH_PASSWORD = process.env.AUTH_PASSWORD || '';
@@ -23,13 +24,19 @@ export async function verifyPassword(password: string): Promise<boolean> {
 }
 
 export function signToken(): string {
-  return jwt.sign({ user: 'admin', iat: Date.now() }, jwtSecret(), { expiresIn: JWT_EXPIRY });
+  return jwt.sign({ user: 'admin' }, jwtSecret(), { expiresIn: JWT_EXPIRY });
 }
 
 export function verifyToken(token: string): boolean {
   try {
-    jwt.verify(token, jwtSecret());
-    return true;
+    const payload = jwt.verify(token, jwtSecret());
+    // Older releases wrote `iat` in milliseconds, so those tokens would stay valid for
+    // millennia. Same rule in server/ws-server.mjs.
+    return (
+      typeof payload === 'object' &&
+      typeof payload.iat === 'number' &&
+      payload.iat <= Date.now() / 1000 + CLOCK_SKEW_SECONDS
+    );
   } catch {
     return false;
   }
