@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { resolveSafePath } from './fs-security';
 import { JOBS_ROOT } from './jobs';
 
 // Admin exec — run ONE argv to completion inside a PTY bash session (headless engine calls
@@ -95,7 +96,7 @@ export const EXEC_ENV_GRACE_MS = 15 * 60 * 1000;
 export async function writeExecEnvFile(
   execId: string,
   env: Record<string, string>,
-  execRoot: string = EXEC_ROOT,
+  execRoot: string = resolveSafePath(EXEC_ROOT),
 ): Promise<string> {
   const envFilePath = path.join(execRoot, execId, 'env.sh');
   await fs.mkdir(path.dirname(envFilePath), { recursive: true });
@@ -107,7 +108,7 @@ export async function writeExecEnvFile(
 // removal is best-effort (route error path) or required.
 export async function removeExecEnvFile(
   execId: string,
-  execRoot: string = EXEC_ROOT,
+  execRoot: string = resolveSafePath(EXEC_ROOT),
 ): Promise<void> {
   try {
     await fs.unlink(path.join(execRoot, execId, 'env.sh'));
@@ -128,7 +129,7 @@ export interface ExecEnvSweepResult {
 // unlink of that exact path; non-regular entries (dirs, fifos) are foreign and left alone.
 export async function sweepExecEnvFiles(
   now: number = Date.now(),
-  execRoot: string = EXEC_ROOT,
+  execRoot: string = resolveSafePath(EXEC_ROOT),
 ): Promise<ExecEnvSweepResult> {
   const result: ExecEnvSweepResult = { removed: [], kept: [] };
   let entries;

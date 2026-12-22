@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
-import { resolveSafePath } from '@/lib/fs-security';
+import { READ_NOFOLLOW, resolveSafePath } from '@/lib/fs-security';
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get('wc-token')?.value;
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const safePath = resolveSafePath(reqPath);
     const raw = req.nextUrl.searchParams.get('raw') === '1';
     if (raw) {
-      const buf = await fs.readFile(safePath);
+      const buf = await fs.readFile(safePath, { flag: READ_NOFOLLOW });
       const l = safePath.toLowerCase();
       const type = l.endsWith('.png')
         ? 'image/png'
@@ -28,9 +28,18 @@ export async function GET(req: NextRequest) {
                 : l.endsWith('.pdf')
                   ? 'application/pdf'
                   : 'application/octet-stream';
-      return new NextResponse(buf, { headers: { 'Content-Type': type } });
+      const headers: Record<string, string> = {
+        'Content-Type': type,
+        'X-Content-Type-Options': 'nosniff',
+      };
+      // An SVG opened as a document can run scripts with the app's cookies; sandbox it.
+      if (type === 'image/svg+xml') {
+        headers['Content-Security-Policy'] =
+          "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+      }
+      return new NextResponse(buf, { headers });
     }
-    const content = await fs.readFile(safePath, 'utf8');
+    const content = await fs.readFile(safePath, { encoding: 'utf8', flag: READ_NOFOLLOW });
     return NextResponse.json({ path: safePath, content });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed' }, { status: 400 });

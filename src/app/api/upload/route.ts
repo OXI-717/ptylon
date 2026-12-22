@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { verifyToken } from '@/lib/auth';
-import { resolveSafePath } from '@/lib/fs-security';
+import { resolveSafePath, WRITE_NOFOLLOW } from '@/lib/fs-security';
 import { UPLOAD_DIR } from '@/lib/server-config';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB per file
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       const safeName = sanitizeFileName(item.name || 'file.bin');
       const fullPath = resolveSafePath(path.join(targetDir, safeName));
       const bytes = Buffer.from(await item.arrayBuffer());
-      await fs.writeFile(fullPath, bytes);
+      await fs.writeFile(fullPath, bytes, { flag: WRITE_NOFOLLOW });
       saved.push({ name: safeName, path: fullPath, size: bytes.length });
     }
 

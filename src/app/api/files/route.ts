@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
-import { resolveSafePath } from '@/lib/fs-security';
+import { resolveSafeEntryPath, resolveSafePath } from '@/lib/fs-security';
 import { WORKSPACE_ROOT } from '@/lib/server-config';
 
 function checkAuth(req: NextRequest): boolean {
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       entries.map(async (entry) => {
         const fullPath = path.join(safePath, entry.name);
         try {
-          const st = await fs.stat(fullPath);
+          const st = await fs.stat(entry.isSymbolicLink() ? resolveSafePath(fullPath) : fullPath);
           return {
             name: entry.name,
             path: fullPath,
@@ -47,8 +47,8 @@ export async function DELETE(req: NextRequest) {
   try {
     const reqPath = req.nextUrl.searchParams.get('path');
     if (!reqPath) return NextResponse.json({ error: 'path required' }, { status: 400 });
-    const safePath = resolveSafePath(reqPath);
-    const st = await fs.stat(safePath);
+    const safePath = resolveSafeEntryPath(reqPath);
+    const st = await fs.lstat(safePath);
     if (st.isDirectory()) await fs.rm(safePath, { recursive: true });
     else await fs.unlink(safePath);
     return NextResponse.json({ ok: true });
